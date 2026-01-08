@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>展開圖→正方體/長方體（慢動作合體）</title>
+  <style>
+    :root{
+      --bg1:#eef5ff; --bg2:#f8fbff;
+      --card:#ffffff; --line:#e5e7eb; --ink:#0f172a; --muted:#64748b;
+      --accent:#2563eb;
+      --shadow: 0 14px 35px rgba(2,6,23,.10);
+      --radius: 16px;
+      --ok:#16a34a;
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC","PingFang TC",Arial,sans-serif;
+      color:var(--ink);
+      background:linear-gradient(180deg,var(--bg1),var(--bg2));
+      overflow:hidden;
+    }
+    header{
+      position:sticky; top:0; z-index:20;
+      background:rgba(255,255,255,.92);
+      border-bottom:1px solid var(--line);
+      backdrop-filter: blur(8px);
+    }
+    .hd{
+      max-width:1200px; margin:0 auto;
+      padding:10px 14px;
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    }
+    .title{
+      font-weight:900; letter-spacing:.5px;
+      display:flex; align-items:center; gap:10px;
+    }
+    .badge{
+      font-size:12px; font-weight:900; padding:4px 10px; border-radius:999px;
+      background:#eef2ff; color:#1d4ed8; border:1px solid #dbeafe;
+      white-space:nowrap;
+    }
+    .spacer{flex:1}
+    .ctl{
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+    }
+    .ctl label{font-size:12px; color:var(--muted); font-weight:800}
+    select, input[type="range"]{ width:150px; }
+    select{
+      padding:8px 10px; border-radius:12px; border:1px solid var(--line);
+      background:#fff; font-weight:800;
+    }
+    .btn{
+      border:0; border-radius:12px; padding:10px 14px;
+      font-weight:900; cursor:pointer;
+      box-shadow:0 10px 20px rgba(2,6,23,.08);
+    }
+    .btn.primary{background:var(--accent); color:#fff}
+    .btn.gray{background:#475569; color:#fff}
+    .btn.soft{background:#e2e8f0; color:#0f172a; box-shadow:none}
+    .wrap{
+      max-width:1200px; margin:0 auto;
+      padding:14px;
+      height: calc(100vh - 64px);
+      display:grid;
+      grid-template-columns: 1.05fr 1.6fr;
+      gap:14px;
+    }
+    @media (max-width: 980px){
+      body{overflow:auto}
+      .wrap{grid-template-columns:1fr; height:auto}
+    }
+    .card{
+      background:var(--card);
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      overflow:hidden;
+      min-height:120px;
+    }
+    .card h2{
+      margin:0; padding:14px 14px 0 14px;
+      font-size:16px; font-weight:900;
+    }
+    .sub{
+      padding:8px 14px 12px 14px;
+      color:var(--muted); font-size:12px; line-height:1.5;
+    }
+    .warn{
+      padding:10px 12px;
+      margin:12px 14px 0 14px;
+      border-radius:12px;
+      border:1px solid #fee2e2;
+      background:#fff1f2;
+      color:#9f1239;
+      font-size:12px;
+      line-height:1.5;
+      display:none;
+    }
+    .warn.show{display:block}
+
+    .nets{
+      padding:12px 12px 14px 12px;
+      display:grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap:10px;
+    }
+    @media (max-width: 980px){
+      .nets{grid-template-columns: repeat(2, minmax(0,1fr))}
+    }
+    .netBtn{
+      border:1px solid var(--line);
+      background:#fff;
+      border-radius:14px;
+      padding:10px;
+      cursor:pointer;
+      box-shadow:0 10px 18px rgba(2,6,23,.06);
+      transition: transform .08s ease, border-color .15s ease;
+      text-align:left;
+      position:relative;
+      overflow:hidden;
+    }
+    .netBtn:hover{transform: translateY(-2px); border-color:#cbd5e1}
+    .netBtn.done{border-color:rgba(22,163,74,.45)}
+    .netBtn.done::after{
+      content:"✓ 已完成";
+      position:absolute; top:10px; right:10px;
+      font-size:11px; font-weight:900;
+      color:#065f46;
+      background:#dcfce7;
+      border:1px solid #bbf7d0;
+      padding:3px 8px; border-radius:999px;
+    }
+    .netBtn .row{display:flex; gap:8px; align-items:center; justify-content:space-between}
+    .netBtn .name{font-weight:900; font-size:12px}
+    .netBtn .tag{font-size:11px; color:#1f2937; background:#f1f5f9; border-radius:999px; padding:3px 8px; border:1px solid #e2e8f0}
+    .thumb{
+      margin-top:8px; width:100%; aspect-ratio: 1.8 / 1;
+      border-radius:10px; background:linear-gradient(180deg,#f8fafc,#eef2ff);
+      border:1px solid #e5e7eb; display:flex; align-items:center; justify-content:center;
+      overflow:hidden
+    }
+    .thumb svg{width:100%; height:100%}
+
+    .viewer{display:flex; flex-direction:column; height:100%;}
+    #stage{
+      flex:1;
+      width:100%;
+      min-height:360px;
+      background:linear-gradient(180deg,#eaf2ff,#f8fbff);
+      border-top:1px solid var(--line);
+    }
+    .panel{
+      padding:12px 14px;
+      display:flex; gap:10px; align-items:center; flex-wrap:wrap;
+      border-top:1px solid var(--line);
+      background:#fff;
+    }
+    .panel .hint{font-size:12px; color:var(--muted); line-height:1.4;}
+    .pill{
+      padding:6px 10px; border-radius:999px;
+      background:#f1f5f9; border:1px solid #e2e8f0;
+      font-size:12px; font-weight:900; color:#0f172a;
+      white-space:nowrap;
+    }
+    .pill.ok{background:#dcfce7; border-color:#bbf7d0; color:#065f46;}
+    .kpi{display:flex; gap:8px; align-items:center}
+    .modal{
+      position:fixed; inset:0; z-index:60;
+      display:none; align-items:center; justify-content:center;
+      background:rgba(15,23,42,.45);
+      padding:14px;
+    }
+    .modal.show{display:flex}
+    .mbox{
+      width:min(680px, 94vw);
+      background:#fff; border-radius:18px;
+      border:1px solid var(--line);
+      box-shadow:0 24px 70px rgba(2,6,23,.20);
+      padding:18px;
+    }
+    .mbox h3{margin:0 0 6px 0}
+    .mbox p{margin:8px 0; color:#334155; line-height:1.6}
+    canvas#fx{
+      position:fixed; inset:0; z-index:55;
+      pointer-events:none; display:none;
+    }
+    canvas#fx.show{display:block}
+  </style>
+
+  <!-- iPad Safari 建議加這個，避免 importmap 不支援 -->
+  <script async src="https://unpkg.com/es-module-shims@1.10.0/dist/es-module-shims.js"></script>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+
+<body>
+  <canvas id="fx"></canvas>
+
+  <header>
+    <div class="hd">
+      <div class="title">
+        <span>展開圖→合成正方體/長方體</span>
+        <span class="badge">點一張展開圖，就慢動作合體</span>
+      </div>
+      <div class="spacer"></div>
+
+      <div class="ctl">
+        <div>
+          <label>模式</label><br/>
+          <select id="mode">
+            <option value="cube">正方體</option>
+            <option value="cuboid">長方體（合體後拉伸）</option>
+          </select>
+        </div>
+        <div>
+          <label>速度</label><br/>
+          <select id="speed">
+            <option value="slow">慢</option>
+            <option value="mid" selected>中</option>
+            <option value="fast">快</option>
+          </select>
+        </div>
+
+        <div id="cuboidSliders" style="display:none">
+          <label>長方體比例（寬/高/深）</label><br/>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+            <span class="pill">寬</span><input id="sx" type="range" min="0.6" max="2.4" step="0.05" value="1.6"/>
+            <span class="pill">高</span><input id="sy" type="range" min="0.6" max="2.4" step="0.05" value="1.0"/>
+            <span class="pill">深</span><input id="sz" type="range" min="0.6" max="2.4" step="0.05" value="0.9"/>
+          </div>
+        </div>
+
+        <button id="resetView" class="btn soft" title="重設視角">重設視角</button>
+        <button id="resetProgress" class="btn soft" title="清除完成紀錄">重置進度</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <section class="card">
+      <h2>展開圖庫（11 種 × 正反面 = 22 種）</h2>
+      <div class="sub">
+        系統會自動計算「正方體 11 種展開圖」，並將鏡像視為「反面」版本，所以會顯示 22 種。
+        你提供的「左右鏡像」也會被視為兩種。
+      </div>
+      <div id="warn" class="warn"></div>
+      <div id="nets" class="nets"></div>
+    </section>
+
+    <section class="card viewer">
+      <h2>3D 合體區</h2>
+      <div class="sub">
+        點左側任一展開圖 → 立刻以慢動作合體。可用手指旋轉縮放（平板支援）。
+        收集滿 22 張（都點過一次）會自動放煙火慶祝新年、寒假即將到來。
+      </div>
+      <div id="stage"></div>
+      <div class="panel">
+        <div class="kpi">
+          <span class="pill" id="curNet">尚未選擇</span>
+          <span class="pill" id="curInfo">—</span>
+          <span class="pill ok" id="progress">完成 0 / 22</span>
+        </div>
+        <div class="spacer"></div>
+        <button id="unfold" class="btn gray">展開</button>
+        <button id="fold" class="btn primary">合體</button>
+        <div class="hint" id="hint">提示：點「合體」可重播；點「展開」回到平面。</div>
+      </div>
+    </section>
+  </div>
+
+  <div id="modal" class="modal" role="dialog" aria-modal="true">
+    <div class="mbox">
+      <h3>恭喜全收集！煙火時間</h3>
+      <p>新年快樂，寒假愉快！</p>
+      <p><small>按 Esc 可關閉煙火。</small></p>
+      <button id="closeModal" class="btn primary">關閉</button>
+    </div>
+  </div>
+
+<script type="module">
+  import * as THREE from "three";
+  import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+
+  // ======= Polyomino 生成 + 立方體展開圖判定（11 種） =======
+  const DIRS = [
+    {dx: 1, dy: 0, name:"E"},
+    {dx:-1, dy: 0, name:"W"},
+    {dx: 0, dy: 1, name:"N"},
+    {dx: 0, dy:-1, name:"S"},
+  ];
+  const vecKey = (x,y)=>\`\${x},\${y}\`;
+
+  function normalizeCells(cells){
+    let minX=Infinity, minY=Infinity;
+    for(const [x,y] of cells){ if(x<minX) minX=x; if(y<minY) minY=y; }
+    return cells.map(([x,y])=>[x-minX,y-minY]).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  }
+
+  function transformCells(cells, rot, flip){
+    let pts = cells.map(([x,y])=>{
+      let rx=x, ry=y;
+      if(rot===1){ [rx,ry]=[-y,x]; }
+      else if(rot===2){ [rx,ry]=[-x,-y]; }
+      else if(rot===3){ [rx,ry]=[y,-x]; }
+      if(flip){ rx = -rx; }
+      return [rx,ry];
+    });
+    return normalizeCells(pts);
+  }
+
+  function canonicalCells(cells){
+    let bestS=null, bestCells=null;
+    for(let r=0;r<4;r++){
+      for(const f of [false,true]){
+        const t = transformCells(cells,r,f);
+        const s = t.map(([x,y])=>\`\${x}:\${y}\`).join(";");
+        if(bestS===null || s<bestS){ bestS=s; bestCells=t; }
+      }
+    }
+    return {s:bestS, cells:bestCells};
+  }
+
+  function genFreePolyominoes(n){
+    let shapes=[[[0,0]]];
+    for(let size=1; size<n; size++){
+      const nextMap = new Map();
+      for(const sh of shapes){
+        const set = new Set(sh.map(([x,y])=>vecKey(x,y)));
+        for(const [x,y] of sh){
+          for(const d of DIRS){
+            const nx=x+d.dx, ny=y+d.dy;
+            const k=vecKey(nx,ny);
+            if(set.has(k)) continue;
+            const newer = sh.concat([[nx,ny]]);
+            const can = canonicalCells(newer);
+            nextMap.set(can.s, can.cells);
+          }
+        }
+      }
+      shapes = [...nextMap.values()];
+    }
+    return shapes;
+  }
+
+  function adjacencyGraph(cells){
+    const set = new Set(cells.map(([x,y])=>vecKey(x,y)));
+    const edges=[];
+    const neigh = new Map();
+    for(const [x,y] of cells){
+      const k=vecKey(x,y);
+      neigh.set(k, []);
+      for(const d of DIRS){
+        const nk=vecKey(x+d.dx, y+d.dy);
+        if(set.has(nk)){
+          if(d.name==="E" || d.name==="N") edges.push([k,nk]);
+          neigh.get(k).push({k:nk, dir:d.name});
+        }
+      }
+    }
+    return {set, edges, neigh};
+  }
+
+  // discrete rot90 for axis-aligned vectors (works with halves too)
+  function rot90(v, axis, sign){
+    let [x,y,z]=v;
+    let [ax,ay,az]=axis;
+
+    const axisNeg = (ax+ay+az)<0;
+    if(axisNeg){
+      sign = -sign;
+      ax=-ax; ay=-ay; az=-az;
+    }
+
+    if(ax===1){
+      return sign===1 ? [x, -z, y] : [x, z, -y];
+    }else if(ay===1){
+      return sign===1 ? [z, y, -x] : [-z, y, x];
+    }else{
+      return sign===1 ? [-y, x, z] : [y, -x, z];
+    }
+  }
+  function vAdd(a,b){ return [a[0]+b[0],a[1]+b[1],a[2]+b[2]]; }
+  function vMul(a,s){ return [a[0]*s,a[1]*s,a[2]*s]; }
+  function vKey(a){ return \`\${a[0]},\${a[1]},\${a[2]}\`; }
+
+  function tryFold(cells, rootKey, planeRot){
+    const {neigh} = adjacencyGraph(cells);
+
+    const rootU = (planeRot===0)?[1,0,0] : (planeRot===1)?[0,1,0] : (planeRot===2)?[-1,0,0] : [0,-1,0];
+    const rootV = (planeRot===0)?[0,1,0] : (planeRot===1)?[-1,0,0] : (planeRot===2)?[0,-1,0] : [1,0,0];
+    const rootN = [0,0,1];
+
+    const info = new Map(); // key -> {u,v,n,c,parent,dir}
+    info.set(rootKey, {u:rootU, v:rootV, n:rootN, c:[0,0,0], parent:null, dir:null});
+
+    const q=[rootKey];
+    while(q.length){
+      const k=q.shift();
+      const cur=info.get(k);
+      for(const nb of neigh.get(k)){
+        if(info.has(nb.k)) continue;
+
+        let axis, sign, hingeOffset;
+        if(nb.dir==="E"){ axis=cur.v; sign=-1; hingeOffset=vMul(cur.u, 0.5); }
+        else if(nb.dir==="W"){ axis=cur.v; sign=+1; hingeOffset=vMul(cur.u, -0.5); }
+        else if(nb.dir==="N"){ axis=cur.u; sign=+1; hingeOffset=vMul(cur.v, 0.5); }
+        else { axis=cur.u; sign=-1; hingeOffset=vMul(cur.v, -0.5); }
+
+        const nu = rot90(cur.u, axis, sign);
+        const nv = rot90(cur.v, axis, sign);
+        const nn = rot90(cur.n, axis, sign);
+
+        const off = hingeOffset;
+        const offR = rot90(off, axis, sign);
+        const hinge = vAdd(cur.c, hingeOffset);
+        const nc = vAdd(hinge, offR);
+
+        info.set(nb.k, {u:nu,v:nv,n:nn,c:nc,parent:k,dir:nb.dir});
+        q.push(nb.k);
+      }
+    }
+    if(info.size!==cells.length) return null;
+
+    const normals = new Set();
+    for(const v of info.values()){
+      const n=v.n;
+      const ax = Math.abs(n[0])+Math.abs(n[1])+Math.abs(n[2]);
+      if(ax!==1) return null;
+      normals.add(vKey(n));
+    }
+    const want = new Set(["1,0,0","-1,0,0","0,1,0","0,-1,0","0,0,1","0,0,-1"]);
+    if(normals.size!==6) return null;
+    for(const w of want) if(!normals.has(w)) return null;
+
+    return info;
+  }
+
+  function isCubeNet(cells){
+    const {edges} = adjacencyGraph(cells);
+    if(edges.length!==5) return null; // 必須是樹
+    const keys = cells.map(([x,y])=>vecKey(x,y));
+    for(const rootKey of keys){
+      for(let rot=0; rot<4; rot++){
+        const m = tryFold(cells, rootKey, rot);
+        if(m) return {foldMap:m, rootKey, rot};
+      }
+    }
+    return null;
+  }
+
+  function mirrorVariant(cells){
+    let maxX = -Infinity;
+    for(const [x,y] of cells) maxX = Math.max(maxX, x);
+    const mirrored = cells.map(([x,y])=>[maxX-x, y]);
+    return normalizeCells(mirrored);
+  }
+
+  // ======= UI: nets list =======
+  const warn = document.getElementById("warn");
+  const netsEl = document.getElementById("nets");
+  const curNetEl = document.getElementById("curNet");
+  const curInfoEl = document.getElementById("curInfo");
+  const progressEl = document.getElementById("progress");
+
+  let NETS = [];
+  let completed = new Set();
+  const DONE_KEY = "cubeNetDone_v1";
+
+  function loadProgress(){
+    try{
+      const raw = localStorage.getItem(DONE_KEY);
+      if(!raw) return;
+      const arr = JSON.parse(raw);
+      if(Array.isArray(arr)) completed = new Set(arr);
+    }catch{}
+  }
+  function saveProgress(){
+    try{ localStorage.setItem(DONE_KEY, JSON.stringify([...completed])); }catch{}
+  }
+  function updateProgressUI(){
+    const total = NETS.length || 22;
+    progressEl.textContent = \`完成 \${completed.size} / \${total}\`;
+    progressEl.classList.toggle("ok", true);
+  }
+
+  function svgThumb(cells){
+    const pad=8;
+    let maxX=0,maxY=0;
+    for(const [x,y] of cells){ maxX=Math.max(maxX,x); maxY=Math.max(maxY,y); }
+    const w=maxX+1, h=maxY+1;
+    const size=18;
+    const W=w*size+pad*2, H=h*size+pad*2;
+    const rects=cells.map(([x,y])=>{
+      const rx=pad + x*size;
+      const ry=pad + (h-1-y)*size;
+      return \`<rect x="\${rx}" y="\${ry}" width="\${size}" height="\${size}" rx="3" ry="3" fill="#fff" stroke="#111827" stroke-width="1.2"/>\`;
+    }).join("");
+    const lines=cells.slice(0,2).map(([x,y])=>{
+      const rx=pad + x*size;
+      const ry=pad + (h-1-y)*size;
+      return \`<line x1="\${rx+size/2}" y1="\${ry}" x2="\${rx+size/2}" y2="\${ry+size}" stroke="#9ca3af" stroke-width="1" stroke-dasharray="2 2" opacity="0.9"/>\`;
+    }).join("");
+    return \`<svg viewBox="0 0 \${W} \${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect x="0" y="0" width="\${W}" height="\${H}" fill="none"/>
+      \${rects}\${lines}
+    </svg>\`;
+  }
+
+  function renderNetButtons(){
+    netsEl.innerHTML="";
+    for(const net of NETS){
+      const btn=document.createElement("button");
+      btn.className="netBtn";
+      if(completed.has(net.id)) btn.classList.add("done");
+      btn.innerHTML=\`
+        <div class="row">
+          <div class="name">\${net.name}</div>
+          <div class="tag">\${net.isMirror ? "反面" : "正面"}</div>
+        </div>
+        <div class="thumb">\${svgThumb(net.cells)}</div>
+      \`;
+      btn.addEventListener("click",()=>selectNet(net.id, btn));
+      netsEl.appendChild(btn);
+    }
+    updateProgressUI();
+  }
+
+  function buildNets(){
+    const polys = genFreePolyominoes(6); // 35
+    const valids=[];
+    for(const cells of polys){
+      const meta = isCubeNet(cells);
+      if(meta) valids.push({cells, meta});
+    }
+    valids.sort((a,b)=>{
+      const sa = a.cells.map(p=>p.join(",")).join(";");
+      const sb = b.cells.map(p=>p.join(",")).join(";");
+      return sa.localeCompare(sb);
+    });
+
+    if(valids.length!==11){
+      warn.classList.add("show");
+      warn.textContent = \`提醒：目前計算到的「正方體展開圖」數量為 \${valids.length}（理論應為 11）。若在 iPad Safari 出現數量不對，可改用 Chrome/Edge；仍可正常合體示範。\`;
+    }else{
+      warn.classList.remove("show");
+    }
+
+    const base = valids.slice(0,11);
+    NETS = [];
+    let idx=1;
+    for(const b of base){
+      NETS.push({id:\`N\${idx}-A\`, name:\`Net \${idx}\`, cells:b.cells, isMirror:false, foldMeta:b.meta});
+      NETS.push({id:\`N\${idx}-B\`, name:\`Net \${idx}（反面）\`, cells:mirrorVariant(b.cells), isMirror:true, foldMeta:null});
+      idx++;
+    }
+  }
+
+  // ======= 3D setup =======
+  const stage = document.getElementById("stage");
+  const renderer = new THREE.WebGLRenderer({antialias:true, alpha:true});
+  renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+  stage.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xeaf2ff);
+
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.01, 200);
+  camera.position.set(5.2, 4.4, 6.2);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.minDistance = 3;
+  controls.maxDistance = 20;
+
+  scene.add(new THREE.AmbientLight(0xffffff, 0.65));
+  const dl = new THREE.DirectionalLight(0xffffff, 1.05);
+  dl.position.set(7, 10, 6);
+  scene.add(dl);
+
+  const modelGroup = new THREE.Group();
+  scene.add(modelGroup);
+
+  function resize(){
+    const r = stage.getBoundingClientRect();
+    renderer.setSize(r.width, r.height);
+    camera.aspect = r.width / r.height;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener("resize", resize);
+  resize();
+
+  const FACE_COLORS = [0xff4757,0x2ed573,0x1e90ff,0xffd32a,0xa78bfa,0x22c55e];
+
+  function bbox2D(cells){
+    let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+    for(const [x,y] of cells){
+      minX=Math.min(minX,x); minY=Math.min(minY,y);
+      maxX=Math.max(maxX,x); maxY=Math.max(maxY,y);
+    }
+    return {minX,minY,maxX,maxY};
+  }
+
+  function buildTree(cells){
+    const {neigh} = adjacencyGraph(cells);
+    const keys = cells.map(([x,y])=>vecKey(x,y));
+    let root=keys[0], best=-1;
+    for(const k of keys){
+      const deg = neigh.get(k).length;
+      if(deg>best){best=deg; root=k;}
+    }
+    const parent = new Map();
+    const dirFromParent = new Map();
+    parent.set(root,null);
+
+    const q=[root];
+    while(q.length){
+      const k=q.shift();
+      for(const nb of neigh.get(k)){
+        if(parent.has(nb.k)) continue;
+        parent.set(nb.k, k);
+        dirFromParent.set(nb.k, nb.dir);
+        q.push(nb.k);
+      }
+    }
+    return {root, parent, dirFromParent};
+  }
+
+  let current = {
+    net:null,
+    pivots:[],
+    anim:null,
+  };
+
+  function clearModel(){
+    while(modelGroup.children.length) modelGroup.remove(modelGroup.children[0]);
+    current.pivots=[];
+    current.anim=null;
+    modelGroup.scale.set(1,1,1);
+  }
+
+  function buildModelForNet(net){
+    clearModel();
+    const s = 1.0;
+    const cells = net.cells;
+    const tree = buildTree(cells);
+
+    const groups = new Map();
+    const keys = cells.map(([x,y])=>vecKey(x,y));
+    const cellMap = new Map(cells.map(([x,y])=>[vecKey(x,y), {x,y}]));
+
+    const rxy = cellMap.get(tree.root);
+    const norm = new Map();
+    for(const k of keys){
+      const {x,y} = cellMap.get(k);
+      norm.set(k, {x:x-rxy.x, y:y-rxy.y});
+    }
+
+    const normCells = [...norm.values()].map(p=>[p.x,p.y]);
+    const bb = bbox2D(normCells);
+    const cx = (bb.minX + bb.maxX)/2;
+    const cy = (bb.minY + bb.maxY)/2;
+
+    const geom = new THREE.PlaneGeometry(s, s);
+    const mats = FACE_COLORS.map(c=>new THREE.MeshLambertMaterial({color:c, side:THREE.DoubleSide, transparent:true, opacity:0.92}));
+
+    let faceIdx=0;
+    for(const k of keys){
+      const g = new THREE.Group();
+      const m = new THREE.Mesh(geom, mats[faceIdx % mats.length]);
+      const edges = new THREE.EdgesGeometry(geom);
+      const line = new THREE.LineSegments(edges, new THREE.LineBasicMaterial({color:0x111827, transparent:true, opacity:0.85}));
+      g.add(m); g.add(line);
+
+      const p = norm.get(k);
+      g.position.set((p.x - cx)*s, (p.y - cy)*s, 0);
+
+      groups.set(k, g);
+      faceIdx++;
+    }
+
+    const rootG = groups.get(tree.root);
+    modelGroup.add(rootG);
+
+    for(const k of keys){
+      const pk = tree.parent.get(k);
+      if(pk===null || pk===undefined) continue;
+      const dir = tree.dirFromParent.get(k);
+      const parentG = groups.get(pk);
+      const childG = groups.get(k);
+
+      const pivot = new THREE.Group();
+      let axisProp = "y";
+      let target = 0;
+
+      if(dir==="E"){
+        pivot.position.set(s/2, 0, 0);
+        childG.position.set(s/2, 0, 0);
+        axisProp = "y"; target = -Math.PI/2;
+      }else if(dir==="W"){
+        pivot.position.set(-s/2, 0, 0);
+        childG.position.set(-s/2, 0, 0);
+        axisProp = "y"; target = +Math.PI/2;
+      }else if(dir==="N"){
+        pivot.position.set(0, s/2, 0);
+        childG.position.set(0, s/2, 0);
+        axisProp = "x"; target = +Math.PI/2;
+      }else{
+        pivot.position.set(0, -s/2, 0);
+        childG.position.set(0, -s/2, 0);
+        axisProp = "x"; target = -Math.PI/2;
+      }
+
+      parentG.add(pivot);
+      if(childG.parent) childG.parent.remove(childG);
+      pivot.add(childG);
+
+      current.pivots.push({pivot, axisProp, target});
+    }
+
+    controls.target.set(0,0,0);
+    controls.update();
+
+    // mirror nets foldMeta recalculation if needed (info only)
+    if(!net.foldMeta) net.foldMeta = isCubeNet(net.cells);
+
+    current.net = net;
+    curNetEl.textContent = net.name;
+    curInfoEl.textContent = `面數：6　|　展開圖：${net.id}`;
+
+    fold(true);
+  }
+
+  function getDuration(){
+    const v = document.getElementById("speed").value;
+    return v==="slow" ? 2400 : v==="fast" ? 900 : 1500;
+  }
+  function getCuboidScale(){
+    const mode = document.getElementById("mode").value;
+    if(mode!=="cuboid") return {x:1,y:1,z:1};
+    return {
+      x: parseFloat(document.getElementById("sx").value),
+      y: parseFloat(document.getElementById("sy").value),
+      z: parseFloat(document.getElementById("sz").value),
+    };
+  }
+  function easeInOut(t){
+    return t<0.5 ? 2*t*t : 1 - Math.pow(-2*t+2,2)/2;
+  }
+
+  function fold(resetFirst=false){
+    if(!current.net) return;
+    if(resetFirst){
+      for(const p of current.pivots) p.pivot.rotation[p.axisProp]=0;
+      modelGroup.scale.set(1,1,1);
+    }
+    current.anim = {start:performance.now(), dur:getDuration(), dir:1};
+  }
+  function unfold(){
+    if(!current.net) return;
+    current.anim = {start:performance.now(), dur:getDuration(), dir:0};
+  }
+
+  function animate(){
+    requestAnimationFrame(animate);
+    controls.update();
+
+    if(current.anim){
+      const {start, dur, dir} = current.anim;
+      const t = Math.min(1, (performance.now()-start)/dur);
+      const e = easeInOut(t);
+      const alpha = dir===1 ? e : (1-e);
+
+      for(const p of current.pivots){
+        p.pivot.rotation[p.axisProp] = p.target * alpha;
+      }
+
+      const mode = document.getElementById("mode").value;
+      if(mode==="cuboid"){
+        const sc = getCuboidScale();
+        const gate = 0.70;
+        let k = 0;
+        if(dir===1){
+          k = t<gate ? 0 : (t-gate)/(1-gate);
+        }else{
+          k = t<gate ? 1 : 1-(t-gate)/(1-gate);
+        }
+        k = Math.max(0, Math.min(1,k));
+        const ke = easeInOut(k);
+        modelGroup.scale.set(
+          1 + (sc.x-1)*ke,
+          1 + (sc.y-1)*ke,
+          1 + (sc.z-1)*ke
+        );
+      }else{
+        modelGroup.scale.set(1,1,1);
+      }
+
+      if(t>=1) current.anim=null;
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+
+  // ======= Celebration fireworks when all collected =======
+  const fx = document.getElementById("fx");
+  const fctx = fx.getContext("2d");
+  const modal = document.getElementById("modal");
+  const closeModal = document.getElementById("closeModal");
+  let sparks=[], fxRunning=false;
+
+  function fxResize(){ fx.width = window.innerWidth; fx.height = window.innerHeight; }
+  window.addEventListener("resize", fxResize);
+  fxResize();
+
+  function rnd(n){ return Math.random()*n; }
+  function burst(x,y){
+    const N = 120 + Math.floor(rnd(80));
+    const hue = Math.floor(rnd(360));
+    for(let i=0;i<N;i++){
+      const a = Math.PI*2*i/N;
+      const sp = 2.2 + rnd(3.8);
+      sparks.push({x,y,vx:Math.cos(a)*sp, vy:Math.sin(a)*sp, life:70+Math.floor(rnd(40)), age:0, h:hue});
+    }
+  }
+  function fxStep(){
+    if(!fxRunning) return;
+    fctx.fillStyle="rgba(0,0,0,.14)";
+    fctx.fillRect(0,0,fx.width,fx.height);
+    for(let i=sparks.length-1;i>=0;i--){
+      const p=sparks[i];
+      p.age++; p.x+=p.vx; p.y+=p.vy; p.vy+=0.04;
+      const a = Math.max(0, 1-p.age/p.life);
+      fctx.fillStyle = `hsla(${p.h},90%,60%,${a})`;
+      fctx.beginPath(); fctx.arc(p.x,p.y,2.2,0,Math.PI*2); fctx.fill();
+      if(p.age>p.life) sparks.splice(i,1);
+    }
+    if(sparks.length<90){
+      burst(rnd(fx.width*0.85)+fx.width*0.075, rnd(fx.height*0.55)+fx.height*0.12);
+    }
+    requestAnimationFrame(fxStep);
+  }
+  function celebrate(){
+    modal.classList.add("show");
+    fx.classList.add("show");
+    fxRunning=true;
+    sparks.length=0;
+    fctx.clearRect(0,0,fx.width,fx.height);
+    for(let i=0;i<6;i++){
+      burst(rnd(fx.width*0.8)+fx.width*0.1, rnd(fx.height*0.55)+fx.height*0.12);
+    }
+    fxStep();
+  }
+  function stopCelebrate(){
+    fxRunning=false;
+    fx.classList.remove("show");
+    modal.classList.remove("show");
+  }
+  closeModal.addEventListener("click", stopCelebrate);
+  window.addEventListener("keydown",(e)=>{ if(e.key==="Escape") stopCelebrate(); });
+
+  // ======= Selection + progress tracking =======
+  function selectNet(id, btnEl){
+    const net = NETS.find(n=>n.id===id);
+    if(!net) return;
+
+    completed.add(net.id);
+    saveProgress();
+    updateProgressUI();
+    if(btnEl) btnEl.classList.add("done");
+
+    buildModelForNet(net);
+
+    const total = NETS.length;
+    if(completed.size===total){
+      setTimeout(()=>celebrate(), 650);
+    }
+  }
+
+  // ======= UI events =======
+  document.getElementById("fold").addEventListener("click", ()=>fold(false));
+  document.getElementById("unfold").addEventListener("click", ()=>unfold());
+
+  document.getElementById("resetView").addEventListener("click", ()=>{
+    camera.position.set(5.2, 4.4, 6.2);
+    controls.target.set(0,0,0);
+    controls.update();
+  });
+
+  document.getElementById("resetProgress").addEventListener("click", ()=>{
+    completed.clear();
+    saveProgress();
+    renderNetButtons();
+  });
+
+  const modeSel = document.getElementById("mode");
+  const cuboidBox = document.getElementById("cuboidSliders");
+  modeSel.addEventListener("change", ()=>{
+    cuboidBox.style.display = (modeSel.value==="cuboid") ? "block" : "none";
+    if(current.net) fold(false);
+  });
+  ["sx","sy","sz"].forEach(id=>{
+    document.getElementById(id).addEventListener("input", ()=>{
+      if(current.net && document.getElementById("mode").value==="cuboid"){
+        fold(false);
+      }
+    });
+  });
+
+  // ======= Boot =======
+  loadProgress();
+  buildNets();
+  renderNetButtons();
+
+  if(NETS.length){
+    const first = NETS[0].id;
+    const firstBtn = netsEl.querySelector(".netBtn");
+    selectNet(first, firstBtn);
+  }
+</script>
+</body>
+</html>
